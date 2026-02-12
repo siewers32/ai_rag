@@ -1,6 +1,6 @@
 import lmstudio as lms
 
-SERVER_API_HOST = "192.168.1.112:1234"
+SERVER_API_HOST = "10.41.50.10:1234"
 lms.configure_default_client(SERVER_API_HOST)
 
 # Verbind met je lokale LM Studio server
