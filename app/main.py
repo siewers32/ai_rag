@@ -3,7 +3,20 @@ from fastapi import FastAPI
 import routes
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
-from database import init_db
+from database.database import init_db
+import logging
+from lib import loglib
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+def log():
+    logging.basicConfig(filename='app.log', level=logging.INFO)
+    logger.info('Started')
+    loglib.log_message("Logging from loglib")
+    loglib.log_filename(Path(__file__).name)
+    logger.info('Finished')
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -25,4 +38,5 @@ app.mount("/download", StaticFiles(directory="markdown"), name="markdown_files")
 app.include_router(routes.router)
 
 if __name__ == "__main__":
+    log()
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)

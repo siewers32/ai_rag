@@ -1,7 +1,7 @@
 from fastapi import Depends, FastAPI, Request, Form
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
-from database import engine, get_session, init_db
+from database.database import engine, get_session, init_db
 from models import Document, QueryRequest, QueryResponse
 from core.llm import get_embedding, generate_answer
 from dotenv import load_dotenv

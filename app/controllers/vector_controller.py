@@ -1,11 +1,9 @@
 import os
 import tomllib
 import logging
-from typing import List, Optional
-from sqlmodel import SQLModel, Field, create_engine
-from sqlalchemy import Column
-from sqlalchemy.dialects.postgresql import JSONB
-from pgvector.sqlalchemy import Vector
+from typing import List
+from sqlmodel import SQLModel, create_engine
+from database.base import DocumentChunk
 
 # Docling & AI imports
 from docling.document_converter import DocumentConverter
@@ -13,30 +11,17 @@ from docling.chunking import HybridChunker
 from openai import AsyncOpenAI
 from transformers import AutoTokenizer
 from huggingface_hub import login
-from database import get_session
+from database.database import get_session
+from pathlib import Path
+from lib import loglib
 
 # 1. Logging
 logger = logging.getLogger("vector_app")
-
+logging.basicConfig(filename='app.log', level=logging.INFO)
+loglib.log_message("VectorController initialized")
+loglib.log_filename(Path(__file__).name)
 
 # 2. Database Model
-class DocumentChunk(SQLModel, table=True):
-    __tablename__ = "document_chunks"
-    
-    id: Optional[int] = Field(default=None, primary_key=True)
-    filename: str = Field(index=True)
-    content: str = Field(nullable=False) # Ruwe tekst van Docling
-    
-    # Metadata van Docling
-    page_number: Optional[int] = None
-    heading: Optional[str] = None
-    chunk_type: Optional[str] = None
-    
-    # De vector (match de dimensie met je Nomic/BGE model)
-    embedding: List[float] = Field(sa_column=Column(Vector(768)))
-
-    # Extra opslag voor overige metadata
-    extra_info: dict = Field(default={}, sa_column=Column(JSONB))
 
 class VectorController:
     def __init__(self):
@@ -48,29 +33,36 @@ class VectorController:
         # self._login_to_huggingface()
         
         # Async client voor LM Studio
+        logger.info("Initializing AsyncOpenAI client")
         self.client = AsyncOpenAI(
             api_key=self.config["openai"]["api_key"],
             base_url=self.config["openai"]["url"]
         )
 
         # Docling setup voor lokale verwerking
+        logger.info("Initializing DocumentConverter and HybridChunker")
         self.converter = DocumentConverter()
         # self.tokenizer = AutoTokenizer.from_pretrained(
         #     self.config["openai"]["tokenizer"], 
         #     local_files_only=True
         # )
+        logger.info("Loading tokenizer from local path")
         self.tokenizer = AutoTokenizer.from_pretrained(
             "./models/nomic-tokenizer/", 
             local_files_only=True
         )
 
+
+
         # De HybridChunker snapt de structuur van Docling exports
+        logger.info("Initializing HybridChunker with local tokenizer")
         self.chunker = HybridChunker(
             tokenizer=self.tokenizer,
             max_tokens=self.config["openai"]["chunk_size"],
             merge_peers=True
         )
 
+        logger.info("Creating database tables if not exist")
         SQLModel.metadata.create_all(self.engine)
 
     def _login_to_huggingface(self):
@@ -110,21 +102,23 @@ class VectorController:
         return response.data[0].embedding
 
     async def embed_and_store(self, filename: str):
-        print(f"--- Start proces voor: {filename} ---")
+        logger.info(f"Start embed_and_store voor: {filename}")
         # Pad aanpassen: Docling kan PDF, Docx, MD, etc aan
-        file_path = os.path.join("", filename) 
+        file_path = os.path.join(self.config["chunking"]["folder"], filename) 
         
         if not os.path.exists(file_path):
+            logger.error(f"Bestand niet gevonden: {file_path}")
             raise FileNotFoundError(f"Bestand {file_path} niet gevonden.")
 
         try:
             # Stap 1: Slim converteren met Docling (Lokaal)
+            logger.info(f"Docling: Document analyseren voor {file_path}")
             print("Docling: Document analyseren...")
             result = self.converter.convert(file_path)
             doc = result.document
 
             # Stap 2: Chunken met structuurbehoud
-            print("Docling: Chunks genereren...")
+            logger.info("Docling: Chunks genereren...")
             # De chunker geeft iterators terug met tekst en metadata
             chunks = list(self.chunker.chunk(doc))
             # In je embed_and_store functie:
@@ -137,6 +131,7 @@ class VectorController:
                 text_to_embed = f"Sectie: {chunk.meta.headings[0]} \n {chunk.text}"
                 
                 # ... vraag embedding aan voor text_to_embed ...
+                logger.info("OpenAI: Embedding aanvragen...")
                 vector = await self._get_embedding(text_to_embed)
 
                 db_chunk = DocumentChunk(
@@ -150,7 +145,7 @@ class VectorController:
                 async for session in get_session():
                     session.add(db_chunk)
                     await session.commit()
-                print(f"Klaar! {len(chunks)} chunks opgeslagen.")
+                logger.info(f"Klaar! {len(chunks)} chunks opgeslagen.")
 
         except Exception as e:
             logger.error(f"Fout: {str(e)}", exc_info=True)

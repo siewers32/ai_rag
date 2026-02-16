@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 # Pad toevoegen voor imports
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from database import engine, init_db
+from database.database import engine, init_db
 from models import Document
 from core.llm import get_embedding
 
