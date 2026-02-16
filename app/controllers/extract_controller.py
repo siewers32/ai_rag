@@ -2,10 +2,24 @@ import os
 import uuid
 from datetime import datetime
 from fastapi import UploadFile
-from docling.document_converter import DocumentConverter
+from docling.document_converter import DocumentConverter, PdfFormatOption
+from docling.datamodel.base_models import InputFormat
+from docling.datamodel.pipeline_options import PdfPipelineOptions
 
 class ExtractController:
     def __init__(self):
+        # 1. Configureer de PDF Pipeline opties
+        pipeline_options = PdfPipelineOptions()
+        pipeline_options.do_ocr = False  # <--- Dit schakelt RapidOCR uit
+        pipeline_options.do_table_structure = True  # Herken tabelstructuur via AI
+
+        # 2. Initialiseer de converter met deze specifieke opties voor PDF
+        self.converter = DocumentConverter(
+            format_options={
+                InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options)
+            }
+        )       
+        
         self.converter = DocumentConverter()
         self.output_dir = "markdown"
         # Zorg dat de map bestaat

@@ -13,7 +13,7 @@ sys.path.append(str(Path(__file__).parent.parent))
 
 from sqlmodel import SQLModel
 # CRUCIAAL: Importeer je model zodat deze zich registreert in SQLModel.metadata
-from database.base import DocumentChunk 
+from database.models import DocumentChunk 
 
 # Nu bevat SQLModel.metadata de tabel-informatie van DocumentChunk
 target_metadata = SQLModel.metadata

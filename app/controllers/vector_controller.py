@@ -3,7 +3,7 @@ import tomllib
 import logging
 from typing import List
 from sqlmodel import SQLModel, create_engine
-from database.base import DocumentChunk
+from database.models import DocumentChunk
 
 # Docling & AI imports
 from docling.document_converter import DocumentConverter

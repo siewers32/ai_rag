@@ -22,10 +22,14 @@
         <div class="result-card">
             <h2>✅ Conversie voltooid!</h2>
             <p>Je bestand is opgeslagen als: <code>{{ filename }}</code></p>
-            
-            <a href="/download/{{ filename }}" download class="download-btn">
-                Download Markdown Bestand
-            </a>
+            <ul>
+                <li>
+                    <strong>Markdown Bestand:</strong> <a href="/download/{{ filename }}">{{ filename }}</a>
+                </li>
+                <li>
+                    <strong>Vectoriseer Bestand:</strong> <a href="/vectorize/{{ filename }}">{{ filename }}</a>
+                </li>
+            </ul>
         </div>
     {% endif %}
 </body>
