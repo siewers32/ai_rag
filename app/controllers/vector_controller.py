@@ -13,7 +13,7 @@ from transformers import AutoTokenizer
 from huggingface_hub import login
 from database.database import get_session
 from pathlib import Path
-from lib import loglib
+from utility import loglib
 
 # 1. Logging
 logger = logging.getLogger("vector_app")

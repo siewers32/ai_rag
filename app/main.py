@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 from database.database import init_db
 import logging
-from lib import loglib
+from utility import loglib
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
